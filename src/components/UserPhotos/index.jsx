@@ -8,20 +8,33 @@ import {
   Divider,
   Box,
   Button,
+  TextField,
 } from "@mui/material";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import fetchModel from "../../lib/fetchModelData";
+import { postModel } from "../../lib/fetchModelData";
 
-function UserPhotos({ advanced }) {
+function UserPhotos({ advanced, triggerUpdate, setTriggerUpdate }) {
   const { userId, photoId } = useParams();
   const navigate = useNavigate();
   const [photos, setPhotos] = useState(null);
+  const [newCommentText, setNewCommentText] = useState("");
+  const [commentingPhotoId, setCommentingPhotoId] = useState(null);
 
   useEffect(() => {
-    fetchModel(`http://localhost:8080/photosOfUser/${userId}`)
+    const loadPhoto = () => {
+      fetchModel(`/api/photo/photosOfUser/${userId}`)
       .then((data) => setPhotos(data))
       .catch((err) => console.log(err));
-  }, [userId]);
+    }
+    loadPhoto();
+
+    window.addEventListener("photo-add", loadPhoto);
+
+    return () => {
+      window.removeEventListener("photo-add", loadPhoto);
+    };
+  }, [userId, triggerUpdate]);
 
   const formatDate = (date) =>
     new Date(date).toLocaleDateString("vi-VN", {
@@ -36,8 +49,30 @@ function UserPhotos({ advanced }) {
   if (photos.length === 0)
     return <Typography sx={{ p: 2 }}>Chưa có ảnh.</Typography>;
 
+
+  const handleAddComment = (photoId) => {
+    if(!newCommentText.trim()) return ;
+
+    postModel(`/api/photo/commentsOfPhoto/${photoId}`, {comment : newCommentText})
+    .then(() => {
+      setNewCommentText("");
+      setCommentingPhotoId(null);
+
+      fetchModel(`/api/photo/photosOfUser/${userId}`)
+      .then((data) => setPhotos(data))
+      .catch((err) => console.log(err));
+
+      if (setTriggerUpdate) {
+            setTriggerUpdate((prev) => prev + 1); 
+      }
+    })
+    .catch((err) => {
+      alert("lỗi bình luận " + err.message);
+    });
+  };
+
   const renderSinglePhoto = (photo) => {
-    const imagePath = `http://localhost:8080/images/${photo.file_name}`;
+    const imagePath = `http://localhost:8081/images/${photo.file_name}`;
     return (
       <Card
         key={photo._id}
@@ -72,6 +107,33 @@ function UserPhotos({ advanced }) {
           ) : (
             <Typography variant="body2">Chưa có bình luận.</Typography>
           )}
+          <Box sx={{ mt: 3, display: "flex", gap: 1 }}>
+            <TextField 
+            fullWidth
+            variant="outlined"
+            size="small"
+            placeholder = "viết bình luận của bạn..."
+            value={commentingPhotoId === photo._id ? newCommentText : ""}
+            onChange={(e) => {
+              setCommentingPhotoId(photo._id);
+              setNewCommentText(e.target.value);
+            }}
+            onKeyPress={(e) => {
+              if(e.key === 'Enter'){
+                e.preventDefault();
+                handleAddComment(photo._id);
+              }
+            }}
+            />
+            <Button
+            variant ="contained"
+            color="primary"
+            onClick={() => handleAddComment(photo._id)}
+            disabled={commentingPhotoId !== photo._id || !newCommentText.trim()}
+            >
+              Gửi
+            </Button>
+          </Box>
         </CardContent>
       </Card>
     );
@@ -101,6 +163,8 @@ function UserPhotos({ advanced }) {
     navigate(`/photos/${userId}/${photos[newIndex]._id}`);
   };
 
+  
+  
   return (
     <Box sx={{ p: 2 }}>
       <Box

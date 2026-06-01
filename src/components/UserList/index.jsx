@@ -7,24 +7,23 @@ import {
   ListItemText,
   Typography,
   Box,
+  Chip,
+  Stack,
 } from "@mui/material";
 import { Link } from "react-router-dom";
-import fetchModel from "../../lib/fetchModelData"; // IMPORT HÀM FETCH
+import fetchModel from "../../lib/fetchModelData";
 
-function UserList() {
-  // BƯỚC 1: Tạo state để chứa dữ liệu, mặc định là null
+function UserList({ triggerUpdate }) {
   const [users, setUsers] = useState(null);
 
-  // BƯỚC 2: Dùng useEffect để gọi API ngay khi component được tải lên
   useEffect(() => {
-    fetchModel("http://localhost:8080/user/list")
+    fetchModel("/api/user/list")
       .then((data) => {
-        setUsers(data); // Cập nhật state bằng dữ liệu server trả về
+        setUsers(data);
       })
       .catch((err) => console.log(err));
-  }, []); // Mảng rỗng [] nghĩa là chỉ chạy 1 lần duy nhất
+  }, [triggerUpdate]);
 
-  // BƯỚC 3: Hiển thị chữ "Đang tải" trong lúc chờ server trả dữ liệu
   if (!users) {
     return <Typography sx={{ p: 2 }}>Đang tải danh sách...</Typography>;
   }
@@ -43,6 +42,23 @@ function UserList() {
                 <ListItemText
                   primary={`${user.first_name} ${user.last_name}`}
                 />
+                <Stack direction="row" spacing={1}>
+                  <Chip
+                    label={user.photoCount}
+                    size="small"
+                    color="success"
+                    sx={{ minWidth: 40 }}
+                  />
+                  <Chip
+                    label={user.commentCount}
+                    size="small"
+                    color="error"
+                    sx={{ minWidth: 40 }}
+                    component={Link}
+                    to={`/comments/${user._id}`}
+                    clickable
+                  />
+                </Stack>
               </ListItemButton>
             </ListItem>
             <Divider />

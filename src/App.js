@@ -12,46 +12,79 @@ import TopBar from "./components/TopBar";
 import UserDetail from "./components/UserDetail";
 import UserList from "./components/UserList";
 import UserPhotos from "./components/UserPhotos";
-
+import LoginRegister from"./components/LoginRegister";
+import UserComments from "./components/UserComments";
 const App = () => {
   const [advanced, setAdvanced] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [triggerUpdate, setTriggerUpdate] = useState(0);
 return (
     <Router>
-      {/* Bao bọc toàn bộ app bằng một Box nền xám */}
       <Box sx={{ minHeight: '100vh', backgroundColor: '#f4f6f8' }}>
         
-        {/* Thanh TopBar sẽ tự động chiếm toàn bộ chiều ngang ở trên cùng */}
-        <TopBar advanced={advanced} setAdvanced={setAdvanced} />
+        {/* Truyền currentUser xuống TopBar để nó xử lý giao diện hiển thị tên và nút Logout */}
+        <TopBar 
+          advanced={advanced} 
+          setAdvanced={setAdvanced} 
+          currentUser={currentUser} 
+          setCurrentUser={setCurrentUser} 
+          setTriggerUpdate={setTriggerUpdate}
+        />
         
-        {/* Thêm padding (p: 3) để tách giao diện ra khỏi mép màn hình */}
         <Box sx={{ p: 3 }}>
-          <Grid container spacing={3}>
-            
-            {/* CỘT TRÁI: DANH SÁCH USER */}
-            <Grid item xs={12} sm={4} md={3}>
-              <Paper sx={{ height: 'calc(100vh - 120px)', overflowY: 'auto', p: 2, borderRadius: 2, boxShadow: 3 }}>
-                <UserList />
-              </Paper>
+          {currentUser ? (
+            /* ==============================================================
+               TRẠNG THÁI 1: ĐÃ ĐĂNG NHẬP (Hiển thị đầy đủ chức năng)
+               ============================================================== */
+            <Grid container spacing={3}>
+              
+              {/* CỘT TRÁI: DANH SÁCH USER */}
+              <Grid item xs={12} sm={4} md={3}>
+                <Paper sx={{ height: 'calc(100vh - 120px)', overflowY: 'auto', p: 2, borderRadius: 2, boxShadow: 3 }}>
+                  <UserList triggerUpdate={triggerUpdate}/>
+                </Paper>
+              </Grid>
+              
+              {/* CỘT PHẢI: NỘI DUNG CHÍNH */}
+              <Grid item xs={12} sm={8} md={9}>
+                <Paper sx={{ height: 'calc(100vh - 120px)', overflowY: 'auto', p: 4, borderRadius: 2, boxShadow: 3 }}>
+                  <Routes>
+                    <Route path="/users/:userId" element={<UserDetail />} />
+                    <Route path="/photos/:userId/:photoId" element={<UserPhotos advanced={advanced} setTriggerUpdate={setTriggerUpdate}/>} />
+                    <Route path="/photos/:userId" element={<UserPhotos advanced={advanced} setTriggerUpdate={setTriggerUpdate}/>} />
+                    
+                    <Route path="/comments/:userId" element={<UserComments />} />
+
+                    <Route path="/users" element={
+                      <Typography variant="h6" color="textSecondary" align="center" sx={{ mt: 5 }}>
+                        👈 Vui lòng chọn một người dùng từ danh sách
+                      </Typography>
+                    } />
+                    {/* Nếu đã đăng nhập mà gõ bậy URL, đá về /users */}
+                    <Route path="*" element={<Navigate to="/users" replace />} />
+                  </Routes>
+                </Paper>
+              </Grid>
+              
             </Grid>
-            
-            {/* CỘT PHẢI: NỘI DUNG CHÍNH */}
-            <Grid item xs={12} sm={8} md={9}>
-              <Paper sx={{ height: 'calc(100vh - 120px)', overflowY: 'auto', p: 4, borderRadius: 2, boxShadow: 3 }}>
-                <Routes>
-                  <Route path="/users/:userId" element={<UserDetail />} />
-                  <Route path="/photos/:userId/:photoId" element={<UserPhotos advanced={advanced} />} />
-                  <Route path="/photos/:userId" element={<UserPhotos advanced={advanced} />} />
-                  <Route path="/users" element={
-                    <Typography variant="h6" color="textSecondary" align="center" sx={{ mt: 5 }}>
-                      👈 Vui lòng chọn một người dùng từ danh sách
-                    </Typography>
-                  } />
-                  <Route path="/" element={<Navigate to="/users" replace />} />
-                </Routes>
-              </Paper>
+          ) : (
+            /* ==============================================================
+               TRẠNG THÁI 2: CHƯA ĐĂNG NHẬP (Khóa App, chỉ hiện màn hình Login)
+               ============================================================== */
+            <Grid container justifyContent="center">
+              <Grid item xs={12} sm={8} md={5}>
+                <Paper sx={{ p: 4, mt: 8, borderRadius: 2, boxShadow: 3 }}>
+                  <Routes>
+                    {/* Truyền hàm setCurrentUser xuống để khi đăng nhập thành công, LoginRegister gọi hàm này để cập nhật App */}
+                    <Route path="/login" element={<LoginRegister onLoginSuccess={(user) => setCurrentUser(user)} />} />
+                    
+                    {/* ĐÁP ỨNG YÊU CẦU: Mọi Deep Link khi chưa đăng nhập đều bị đá văng về trang /login */}
+                    <Route path="*" element={<Navigate to="/login" replace />} />
+                  </Routes>
+                </Paper>
+              </Grid>
             </Grid>
-            
-          </Grid>
+          )}
         </Box>
       </Box>
     </Router>

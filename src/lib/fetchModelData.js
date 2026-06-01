@@ -1,39 +1,68 @@
 /**
  * fetchModel - Fetch a model from the web server.
  *
-//  * @param {string} url      The URL to issue the GET request.
-//  *
-//  */
-// function fetchModel(url) {
-//   const models = null;
-//   return models;
-// }
-
-// export default fetchModel;
-
-// File: lib/fetchModelData.js
-
+ * @param {string} url      The URL to issue the GET request.
+ */
+const baseURL = "http://localhost:8081";
 function fetchModel(url) {
   return new Promise(function (resolve, reject) {
-    // Gọi API tới server
-    fetch(url)
+    // const baseURL = "http://localhost:8081";
+    const fullURL = url.startsWith("http") ? url : `${baseURL}${url}`;
+
+    fetch(fullURL, { credentials: "include" })
       .then((response) => {
-        // Nếu server báo lỗi (ví dụ: 404 Not Found, 500 Server Error)
         if (!response.ok) {
           reject(new Error(`HTTP error! status: ${response.status}`));
         }
-        // Ép kiểu dữ liệu trả về sang JSON
         return response.json();
       })
       .then((data) => {
-        // Trả dữ liệu thành công về cho Component
         resolve(data);
       })
       .catch((error) => {
-        // Bắt lỗi nếu mạng rớt hoặc server sập
         reject(error);
       });
   });
 }
 
+export function postModel(url , data){
+  return new Promise(function(resolve, reject){
+    const fullURL = url.startsWith("http") ? url : `${baseURL}${url}`;
+    fetch(fullURL, {
+      method: "POST",
+      headers:{
+        "Content-Type":"application/json",
+      },
+      body: data ? JSON.stringify(data) : undefined,
+      credentials: "include",
+    })
+    .then((response) => {
+      if(!response.ok){
+        reject(new Error(`HTTP error! status: ${response.status}`))
+      }
+      return response.json();
+    })
+    .then((data) => resolve(data))
+    .catch((error) => reject(error));
+  })
+}
+
+export function uploadPhoto(url, formData){
+  return new Promise(function (resolve, reject){
+    const fullURL = url.startsWith("http") ? url : `${baseURL}${url}`
+    fetch(fullURL , {
+      method: "POST",
+      body: formData,
+      credentials: "include",
+    }) 
+    .then((response) => {
+      if(!response.ok){
+        reject(new Error(`lỗi tải lên! `))
+      }
+      return response.json();
+    })
+    .then((data) => resolve(data))
+    .catch((error) => reject(error));
+  });
+}
 export default fetchModel;

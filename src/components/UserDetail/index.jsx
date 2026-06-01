@@ -8,11 +8,10 @@ function UserDetail() {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    // Gọi API với userId lấy từ URL
-    fetchModel(`http://localhost:8080/user/${userId}`)
+    fetchModel(`/api/user/${userId}`)
       .then((data) => setUser(data))
       .catch((err) => console.log(err));
-  }, [userId]); // Phải cho userId vào đây để khi đổi sang user khác, useEffect sẽ chạy lại
+  }, [userId]);
 
   if (!user)
     return (
